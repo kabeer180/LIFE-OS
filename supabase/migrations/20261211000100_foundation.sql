@@ -51,6 +51,8 @@ $$;
 
 -- Enables RLS with owner-only policies, grants table access to signed-in users
 -- (rows are still filtered by the policies) and removes anon access.
+-- Privileges are reset first: hosted Supabase grants every privilege on new
+-- public tables by default, including TRUNCATE, which RLS does not cover.
 create or replace function private.enable_owner_rls(target regclass)
 returns void
 language plpgsql
@@ -58,7 +60,7 @@ set search_path = ''
 as $$
 begin
   execute format('alter table %s enable row level security', target);
-  execute format('revoke all on table %s from anon', target);
+  execute format('revoke all on table %s from anon, authenticated', target);
   execute format('grant select, insert, update, delete on table %s to authenticated', target);
   execute format('grant all on table %s to service_role', target);
   execute format(
@@ -105,7 +107,7 @@ comment on table public.profiles is 'Per-user settings. Created automatically wh
 select private.track_updated_at('public.profiles');
 
 alter table public.profiles enable row level security;
-revoke all on table public.profiles from anon;
+revoke all on table public.profiles from anon, authenticated;
 grant select, update on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
 
@@ -161,7 +163,7 @@ create index activity_log_user_created_idx on public.activity_log (user_id, crea
 create index activity_log_entity_idx on public.activity_log (entity_type, entity_id);
 
 alter table public.activity_log enable row level security;
-revoke all on table public.activity_log from anon;
+revoke all on table public.activity_log from anon, authenticated;
 grant select, insert on table public.activity_log to authenticated;
 grant usage on sequence public.activity_log_id_seq to authenticated;
 grant all on table public.activity_log to service_role;
