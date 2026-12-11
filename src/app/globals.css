@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+ * LifeOS design tokens — "Chronograph".
+ * True black canvas, graphite surfaces, brass for attention, lume for completion.
+ * See docs/DESIGN_SYSTEM.md for roles and usage rules.
+ */
+
+@theme {
+  /* Surfaces */
+  --color-canvas: #000000;
+  --color-surface-1: #121316;
+  --color-surface-2: #1a1c20;
+  --color-surface-3: #24262b;
+  --color-line: #2a2c31;
+  --color-line-strong: #3a3d44;
+
+  /* Ink */
+  --color-ink-1: #ececee;
+  --color-ink-2: #a3a5ad;
+  --color-ink-3: #8a8c95;
+  --color-ink-4: #81838c;
+
+  /* Accents (each has one job) */
+  --color-brass: #d3b47c; /* attention: focus, primary action, the "now" hand */
+  --color-brass-strong: #e4c68f;
+  --color-brass-ink: #1a1408; /* text on brass */
+  --color-lume: #8fe3cf; /* completion and progress */
+  --color-signal: #f2786b; /* overdue, destructive */
+  --color-sky: #8ea8f5; /* calendar events */
+  --color-iris: #b49cf0; /* knowledge */
+
+  /* Type */
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  /* Radius by hierarchy: controls < panels < overlays */
+  --radius-control: 7px;
+  --radius-panel: 12px;
+  --radius-overlay: 16px;
+
+  /* Motion */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-quart);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink-1);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-brass) 35%, transparent);
+    color: var(--color-ink-1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility font-wide {
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.01em;
+}
+
+@utility font-numeric {
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wdth" 112;
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@layer components {
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238a8c95' stroke-width='1.5'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+}
