@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrorsOf, signUpSchema, type ActionState } from "@/lib/validation/schemas";
 import { isValidTimeZone } from "@/lib/time/zone";
 import { oauthCallbackUrl, safeNext } from "@/lib/auth/oauth";
+import { isEmailSignUpEnabled } from "@/lib/env";
 
 async function siteOrigin() {
   const h = await headers();
@@ -38,6 +39,9 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 }
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!isEmailSignUpEnabled()) {
+    return { ok: false, message: "Email sign-up is turned off. Continue with Google to create an account." };
+  }
   const parsed = signUpSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
