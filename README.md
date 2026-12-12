@@ -112,7 +112,7 @@ Three layers, all run before this version was committed:
 - **Browser walkthrough** (`e2e/phase1-walkthrough.mjs`, 49 checks): sign up, onboarding, capture with validation, home widgets, focus sessions, completing and deleting with confirmation, calendar, search, command palette, settings, export, mobile layout, sign out, and a second account that sees none of the first account's data. Run it against a production build:
 
 ```bash
-npm run build && npm start
+EMAIL_SIGNUP_ENABLED=true npm run build && npm start
 ```
 
 ```bash

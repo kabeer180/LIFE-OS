@@ -39,7 +39,7 @@ npm run db:start    # local Supabase (needs Docker), applies supabase/migrations
 npm run db:test     # pgTAP security tests in supabase/tests/database
 ```
 
-`E2E_BASE_URL=http://localhost:3000 node e2e/phase1-walkthrough.mjs` runs the 49-check browser walkthrough. It signs up its own throwaway account, so run it only against a local database with email auto-confirm on (the `supabase start` default), never against the live project.
+`E2E_BASE_URL=http://localhost:3000 node e2e/phase1-walkthrough.mjs` runs the 49-check browser walkthrough. It signs up its own throwaway account, so run it only against a local database with email auto-confirm on (the `supabase start` default) and `EMAIL_SIGNUP_ENABLED=true`, never against the live project. In production, email sign-up is off (no email service is configured) and new users join with Google.
 
 ## Conventions that bite
 
