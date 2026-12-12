@@ -31,5 +31,7 @@ export default function OnboardingPage() {
 async function OnboardingForm() {
   const viewer = await getViewer();
   if (viewer.profile.onboarded_at) redirect("/home");
-  return <ProfileForm profile={viewer.profile} timeZones={listTimeZones()} intent="onboarding" />;
+  // A Google account brings a name; offer it, but the person confirms it on this form.
+  const profile = { ...viewer.profile, display_name: viewer.profile.display_name ?? viewer.providerName };
+  return <ProfileForm profile={profile} timeZones={listTimeZones()} intent="onboarding" />;
 }

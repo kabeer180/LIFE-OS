@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrorsOf, signUpSchema, type ActionState } from "@/lib/validation/schemas";
 import { isValidTimeZone } from "@/lib/time/zone";
+import { oauthCallbackUrl } from "@/lib/auth/oauth";
 
 /** Only allow same-site relative redirects. */
 function safeNext(value: FormDataEntryValue | null) {
@@ -75,6 +76,25 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
 
   if (data.session) redirect("/onboarding");
   return { ok: true, message: "Check your email for a confirmation link, then sign in." };
+}
+
+/**
+ * Starts "Continue with Google". Supabase returns Google's consent URL and keeps
+ * the PKCE verifier in a cookie; /auth/callback finishes the exchange.
+ */
+export async function signInWithGoogle(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: oauthCallbackUrl(await siteOrigin(), safeNext(formData.get("next"))),
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error || !data.url) {
+    return { ok: false, message: `Google sign-in couldn't start${error ? `: ${error.message}` : "."} Try again, or use your email.` };
+  }
+  redirect(data.url);
 }
 
 export async function signOut() {
