@@ -5,13 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrorsOf, signUpSchema, type ActionState } from "@/lib/validation/schemas";
 import { isValidTimeZone } from "@/lib/time/zone";
-import { oauthCallbackUrl } from "@/lib/auth/oauth";
-
-/** Only allow same-site relative redirects. */
-function safeNext(value: FormDataEntryValue | null) {
-  const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
-}
+import { oauthCallbackUrl, safeNext } from "@/lib/auth/oauth";
 
 async function siteOrigin() {
   const h = await headers();

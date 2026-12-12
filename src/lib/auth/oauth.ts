@@ -3,10 +3,25 @@
  * Pure functions, so they can be unit tested without a Supabase project.
  */
 
-/** Only allow same-site relative redirects. */
+const FALLBACK = "/home";
+const PROBE_ORIGIN = "https://lifeos.invalid";
+
+/**
+ * Only allow same-site relative redirects. Browsers drop tabs and newlines from
+ * URLs and read a backslash as a slash, so "/\t/evil.example" or "/\\evil.example"
+ * would leave the site: the path is resolved the way a browser would and kept
+ * only if it stays on this origin.
+ */
 export function safeNext(value: unknown) {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
+  if (!next.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(next)) return FALLBACK;
+  try {
+    const url = new URL(next, PROBE_ORIGIN);
+    if (url.origin !== PROBE_ORIGIN) return FALLBACK;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return FALLBACK;
+  }
 }
 
 /** Where Supabase sends the browser back to after Google has signed the user in. */

@@ -10,6 +10,16 @@ describe("oauth helpers", () => {
     expect(safeNext(null)).toBe("/home");
   });
 
+  it("rejects paths a browser would turn into another site", () => {
+    expect(safeNext("/\t/evil.example")).toBe("/home");
+    expect(safeNext("/\n/evil.example")).toBe("/home");
+    expect(safeNext("/\r\n/evil.example")).toBe("/home");
+    expect(safeNext("/\t\\evil.example")).toBe("/home");
+    expect(safeNext("/ok\\..\\x")).toBe("/home");
+    expect(safeNext("/%09/evil.example")).toBe("/%09/evil.example");
+    expect(safeNext("/notes#top")).toBe("/notes#top");
+  });
+
   it("builds a callback URL on the current origin", () => {
     const url = new URL(oauthCallbackUrl("https://lifeos.example", "/notes"));
     expect(url.origin).toBe("https://lifeos.example");
