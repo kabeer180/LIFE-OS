@@ -129,6 +129,7 @@ export function DayRibbon({ timeZone, dayStartMin, dayEndMin, initialNowMinutes,
           {/* Now hand */}
           {nowInside && (
             <motion.div
+              data-now-hand
               className="absolute top-0 bottom-5 w-0"
               initial={reduce ? false : { left: "0%" }}
               animate={{ left: pct(now) }}

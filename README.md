@@ -6,23 +6,30 @@ LifeOS is built to be honest about its data. Nothing on screen is invented: the 
 
 ## Status
 
-**Phase 1 (foundation) is complete and tested.** See [docs/ROADMAP.md](docs/ROADMAP.md) for every phase.
+**Phases 1 (foundation) and 2 (planning) are complete and tested.** See [docs/ROADMAP.md](docs/ROADMAP.md) for every phase.
 
 What works today:
 
-- Email and password accounts, with onboarding for time zone, waking hours and currency
-- **Home**: greeting and live clock, a day timeline of events, deadlines and tracked focus, a ranked "what to focus on now" with reasons, today's progress, a computed daily brief, today's priorities, the next 7 days and recent notes
-- **Quick capture** from anywhere: press `C` for a task, event or note
-- **Command palette**: `⌘K` / `Ctrl+K` to jump to any module or create something
+- Email and password accounts, with onboarding for time zone, waking hours and currency; forgot and reset password, change password and change email
+- **Home**: greeting and live clock, a day timeline, today's plan, a ranked "what to focus on now" with reasons (top tasks from your plan count extra), today's progress, habits to check off, goal and project progress, a computed daily brief and the next 7 days
+- **Plan and review**: plan the day (top three tasks, an intention, time blocks on the calendar), shut it down in the evening (wins, reflection, energy, where each unfinished task goes) and review the week with its numbers
+- **Quick capture** from anywhere: press `C`. Smart capture reads `Submit report tomorrow 7pm p1 #college +Thesis ~45m every mon` into a due date, priority, tag, project, estimate and repeat rule, and shows what it understood before saving
+- **Tasks**: list grouped by date or a Kanban board, filters, full editing, subtasks, checklists, repeat rules that create the next occurrence on completion, reminders, snooze and per-task history
+- **Projects**: status, area, target date, milestones, a task board, progress against an even pace and a health badge
+- **Goals**: category and horizon, a "why", progress from milestones, tasks, a metric or by hand, check-ins, weekly actions, sub-goals and a warning when a goal stalls
+- **Habits**: daily or weekly targets on chosen weekdays, rest days that keep the streak, current and best streak, a 30-day rate, a 6-month heatmap and corrections for past days
+- **Calendar**: month, week and agenda views, recurring events (delete one date or the series), deadlines and focus blocks shown with your events
+- **Notifications**: an inbox in the top bar for task and habit reminders and morning and evening nudges, delivered by a database job every minute; optional browser notifications while LifeOS is open
+- **Search and shortcuts**: `⌘K` / `Ctrl+K` searches tasks, events, notes, projects, goals and habits; `?` lists the keyboard shortcuts (`G` then a letter to jump)
 - **Focus sessions**: start a timer on a task, stop it from the top bar; time is recorded
-- **Tasks**: grouped into overdue, today, upcoming, no date and completed this week; complete and delete
-- **Calendar**: two-week agenda in your time zone; add and delete events, all-day or timed
 - **Second brain**: notes, ideas and links with tags and full-text search
-- **Settings**: profile, account, AI key status (never the keys themselves), JSON export of all your data, and the activity log
+- **Settings**: profile and week start, notifications, account, password and email, AI key status (never the keys themselves), JSON export of all your data, and the activity log
 - Every delete asks for confirmation, and every change is written to an append-only activity log
 - Row-level security on every table: each person can only read and change their own rows
 
-Planned modules (Jarvis, projects, goals and habits, career and learning, fitness, finance, analytics, automations) appear in the sidebar with their phase and open a page that explains what is coming. Their database tables already exist.
+Everything above runs on free tiers. Reminders are delivered inside the app rather than by a paid email or push service; password and email changes use Supabase's built-in auth emails.
+
+Planned modules (Jarvis, career and learning, fitness, finance, analytics, automations) appear in the sidebar with their phase and open a page that explains what is coming. Their database tables already exist.
 
 ## Stack
 
@@ -107,19 +114,31 @@ Secrets are only read on the server and are never prefixed with `NEXT_PUBLIC_`. 
 
 Three layers, all run before this version was committed:
 
-- **Unit tests** (`npm test`): time zone maths and DST, the focus engine's scoring, the daily brief, validation schemas and activity labels.
-- **Database tests** (`npm run db:test`, 29 pgTAP assertions): RLS is on for every table, anonymous users read nothing, one user cannot read, change, delete or reference another user's rows, credentials are unreadable to users, the activity log is append-only, and search and triggers behave.
-- **Browser walkthrough** (`e2e/phase1-walkthrough.mjs`, 49 checks): sign up, onboarding, capture with validation, home widgets, focus sessions, completing and deleting with confirmation, calendar, search, command palette, settings, export, mobile layout, sign out, and a second account that sees none of the first account's data. Run it against a production build:
+- **Unit tests** (`npm test`, 98 tests): time zone maths and DST, the focus engine, the daily brief, smart-capture parsing, repeat rules, habit streaks, goal progress, calendar expansion, planning, validation schemas and activity labels.
+- **Database tests** (`npm run db:test`, 61 pgTAP assertions): RLS is on for every table, anonymous users read nothing, one user cannot read, change, delete or reference another user's rows (including plans, reviews and check-ins), credentials are unreadable to users, the activity log is append-only, recurring tasks roll forward, and reminders and nudges are delivered once.
+- **Browser walkthroughs**, run against a production build backed by a local Supabase with email auto-confirm on. They sign up throwaway accounts, so never point them at the live project.
+  - `e2e/phase1-walkthrough.mjs` (49 checks): sign up, onboarding, capture with validation, home widgets, focus sessions, completing and deleting with confirmation, calendar, search, command palette, settings, export, mobile layout, sign out, and a second account that sees none of the first account's data.
+  - `e2e/phase2-walkthrough.mjs` (53 checks): smart capture, task editing, repeat and board, projects and milestones, goals and check-ins, habits, the daily plan and time blocking, recurring events in month and week views, shutdown, weekly review, search, shortcuts, notifications, settings, password change and reset, open-redirect safety, cross-account isolation and mobile layout.
 
 ```bash
 npm run build && npm start
 ```
 
 ```bash
-npm i -D playwright && npx playwright install chromium && node e2e/phase1-walkthrough.mjs
+npm i -D playwright && npx playwright install chromium
 ```
 
-The walkthrough uses the `Asia/Kolkata` time zone and creates events for today and tomorrow, so run it before 21:00 local time in that zone for every check to apply.
+```bash
+E2E_BASE_URL=http://localhost:3000 node e2e/phase1-walkthrough.mjs
+```
+
+```bash
+E2E_BASE_URL=http://localhost:3000 E2E_DB_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres E2E_SUPABASE_URL=http://127.0.0.1:54321 E2E_SERVICE_ROLE_KEY=<local service role key> node e2e/phase2-walkthrough.mjs
+```
+
+The three `E2E_*` extras are optional: with them the Phase 2 walkthrough also inserts a notification with `psql` and tests the reset-password link. Use only the local stack's keys.
+
+The walkthroughs use the `Asia/Kolkata` time zone and create events for today and tomorrow, so run them before 21:00 local time in that zone for every check to apply.
 
 ## Project layout
 

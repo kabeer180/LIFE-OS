@@ -304,6 +304,7 @@ export type Database = {
           external_calendar_id: string | null;
           created_at: string;
           updated_at: string;
+          recurrence_exceptions: string[];
         };
         Insert: {
           id?: string;
@@ -324,6 +325,7 @@ export type Database = {
           external_calendar_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          recurrence_exceptions?: string[];
         };
         Update: {
           id?: string;
@@ -344,6 +346,7 @@ export type Database = {
           external_calendar_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          recurrence_exceptions?: string[];
         };
         Relationships: [
           {
@@ -644,6 +647,94 @@ export type Database = {
 
         ];
       };
+      daily_plans: {
+        Row: {
+          id: string;
+          user_id: string;
+          plan_date: string;
+          top_task_ids: string[];
+          intention: string | null;
+          planned_at: string | null;
+          shutdown_at: string | null;
+          wins: string | null;
+          reflection: string | null;
+          energy: number | null;
+          mood: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          plan_date: string;
+          top_task_ids?: string[];
+          intention?: string | null;
+          planned_at?: string | null;
+          shutdown_at?: string | null;
+          wins?: string | null;
+          reflection?: string | null;
+          energy?: number | null;
+          mood?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          plan_date?: string;
+          top_task_ids?: string[];
+          intention?: string | null;
+          planned_at?: string | null;
+          shutdown_at?: string | null;
+          wins?: string | null;
+          reflection?: string | null;
+          energy?: number | null;
+          mood?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+
+        ];
+      };
+      goal_checkins: {
+        Row: {
+          id: string;
+          user_id: string;
+          goal_id: string;
+          value: number | null;
+          progress: number | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          goal_id: string;
+          value?: number | null;
+          progress?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          goal_id?: string;
+          value?: number | null;
+          progress?: number | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goal_checkins_goal_id_user_id_fkey";
+            columns: ["goal_id","user_id"];
+            isOneToOne: false;
+            referencedRelation: "goals";
+            referencedColumns: ["id","user_id"];
+          },
+        ];
+      };
       goals: {
         Row: {
           id: string;
@@ -666,6 +757,7 @@ export type Database = {
           completed_at: string | null;
           created_at: string;
           updated_at: string;
+          progress_updated_at: string;
         };
         Insert: {
           id?: string;
@@ -688,6 +780,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          progress_updated_at?: string;
         };
         Update: {
           id?: string;
@@ -710,6 +803,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          progress_updated_at?: string;
         };
         Relationships: [
           {
@@ -731,6 +825,7 @@ export type Database = {
           note: string | null;
           source: string;
           created_at: string;
+          kind: string;
         };
         Insert: {
           id?: string;
@@ -741,6 +836,7 @@ export type Database = {
           note?: string | null;
           source?: string;
           created_at?: string;
+          kind?: string;
         };
         Update: {
           id?: string;
@@ -751,6 +847,7 @@ export type Database = {
           note?: string | null;
           source?: string;
           created_at?: string;
+          kind?: string;
         };
         Relationships: [
           {
@@ -778,6 +875,7 @@ export type Database = {
           archived_at: string | null;
           created_at: string;
           updated_at: string;
+          last_reminded_on: string | null;
         };
         Insert: {
           id?: string;
@@ -794,6 +892,7 @@ export type Database = {
           archived_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          last_reminded_on?: string | null;
         };
         Update: {
           id?: string;
@@ -810,6 +909,7 @@ export type Database = {
           archived_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          last_reminded_on?: string | null;
         };
         Relationships: [
           {
@@ -1340,6 +1440,10 @@ export type Database = {
           onboarded_at: string | null;
           created_at: string;
           updated_at: string;
+          nudge_plan: boolean;
+          nudge_shutdown: boolean;
+          plan_nudged_on: string | null;
+          shutdown_nudged_on: string | null;
         };
         Insert: {
           id: string;
@@ -1354,6 +1458,10 @@ export type Database = {
           onboarded_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          nudge_plan?: boolean;
+          nudge_shutdown?: boolean;
+          plan_nudged_on?: string | null;
+          shutdown_nudged_on?: string | null;
         };
         Update: {
           id?: string;
@@ -1368,6 +1476,10 @@ export type Database = {
           onboarded_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          nudge_plan?: boolean;
+          nudge_shutdown?: boolean;
+          plan_nudged_on?: string | null;
+          shutdown_nudged_on?: string | null;
         };
         Relationships: [
 
@@ -1450,6 +1562,7 @@ export type Database = {
           sent_at: string | null;
           dismissed_at: string | null;
           created_at: string;
+          offset_minutes: number | null;
         };
         Insert: {
           id?: string;
@@ -1462,6 +1575,7 @@ export type Database = {
           sent_at?: string | null;
           dismissed_at?: string | null;
           created_at?: string;
+          offset_minutes?: number | null;
         };
         Update: {
           id?: string;
@@ -1474,6 +1588,7 @@ export type Database = {
           sent_at?: string | null;
           dismissed_at?: string | null;
           created_at?: string;
+          offset_minutes?: number | null;
         };
         Relationships: [
 
@@ -1891,6 +2006,47 @@ export type Database = {
           },
         ];
       };
+      weekly_reviews: {
+        Row: {
+          id: string;
+          user_id: string;
+          week_start: string;
+          went_well: string | null;
+          to_improve: string | null;
+          next_focus: string | null;
+          stats: Json;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          week_start: string;
+          went_well?: string | null;
+          to_improve?: string | null;
+          next_focus?: string | null;
+          stats?: Json;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          week_start?: string;
+          went_well?: string | null;
+          to_improve?: string | null;
+          next_focus?: string | null;
+          stats?: Json;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+
+        ];
+      };
       workflow_runs: {
         Row: {
           id: string;
@@ -2091,6 +2247,14 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      complete_task: {
+        Args: { p_task_id: string; p_next_due?: string | null; p_next_scheduled?: string | null };
+        Returns: string | null;
+      };
+      reopen_task: {
+        Args: { p_task_id: string };
+        Returns: boolean;
+      };
       match_knowledge_chunks: {
         Args: { query_embedding: string; match_count?: number; min_similarity?: number };
         Returns: {

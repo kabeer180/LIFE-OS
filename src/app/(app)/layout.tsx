@@ -4,8 +4,10 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { TopbarStatus } from "@/components/shell/topbar-status";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { ShortcutsDialog } from "@/components/shell/shortcuts-dialog";
 import { QuickCaptureLoader } from "@/components/capture/quick-capture-loader";
 import { Skeleton } from "@/components/ui/misc";
+import { FlashToast } from "@/components/common/flash-toast";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -24,8 +26,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
       <CommandPalette />
+      <ShortcutsDialog />
       <Suspense fallback={null}>
         <QuickCaptureLoader />
+      </Suspense>
+      <Suspense fallback={null}>
+        <FlashToast />
       </Suspense>
     </ShellProvider>
   );

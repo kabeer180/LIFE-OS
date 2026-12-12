@@ -23,6 +23,14 @@ const task = (over: Partial<FocusTask>): FocusTask => ({
 });
 
 describe("focus engine", () => {
+  it("favours a task chosen in today's plan", () => {
+    const planned = task({ id: "p", title: "Planned", priority: 2 });
+    const other = task({ id: "o", title: "Other", priority: 3 });
+    const rec = recommendFocus([other, planned], ctx({ plannedTaskIds: new Set(["p"]) }));
+    expect(rec.pick?.task.id).toBe("p");
+    expect(rec.pick?.reasons.some((r) => r.label.includes("top tasks"))).toBe(true);
+  });
+
   it("returns nothing when there are no open tasks", () => {
     const rec = recommendFocus([task({ status: "done" }), task({ status: "cancelled" })], ctx());
     expect(rec.pick).toBeNull();

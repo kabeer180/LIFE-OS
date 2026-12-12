@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
 import { fetchWithTimeout } from "./fetch";
 
-const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth"];
+const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth", "/forgot-password"];
 const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 function matches(pathname: string, prefixes: string[]) {

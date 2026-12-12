@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getOnboardedViewer, firstName } from "@/lib/auth/session";
 import { getHomeData, type HomeData, type UpcomingItem } from "@/server/queries/home";
 import { composeBrief } from "@/lib/brief";
-import { formatClock, formatLongDate, getZonedParts, greetingForHour, relativeDayLabel, shortTime } from "@/lib/time/zone";
+import { addDays, formatClock, formatLongDate, getZonedParts, greetingForHour, relativeDayLabel, shortTime } from "@/lib/time/zone";
 import { formatDuration } from "@/lib/focus/engine";
 import { cn, pluralize } from "@/lib/utils";
 import { EmptyState, Panel, PriorityMark, SectionHeading, Skeleton } from "@/components/ui/misc";
@@ -15,6 +15,7 @@ import { HabitToggle } from "@/components/home/habit-toggle";
 import { LiveClock } from "@/components/home/live-clock";
 import { TaskCheck } from "@/components/home/task-check";
 import { CaptureButton } from "@/components/home/capture-button";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -83,6 +84,7 @@ async function HomeContent() {
           />
         </div>
         <div className="flex flex-col gap-6 lg:col-span-5">
+          <PlanCard plan={data.plan} evening={hour >= 17} tomorrow={addDays(data.today, 1)} />
           <TodayProgress data={data} />
           <Panel className="p-5">
             <SectionHeading title="Daily brief" />
@@ -156,24 +158,38 @@ async function HomeContent() {
 
       <div className="grid gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
         <section>
-          <SectionHeading title="Active goals and projects" />
+          <SectionHeading
+            title="Active goals and projects"
+            action={
+              <Link href="/goals" className="text-[13px] text-ink-3 hover:text-ink-1">
+                All goals
+              </Link>
+            }
+          />
           {data.goals.length === 0 && data.projects.length === 0 ? (
             <EmptyState
               title="No active goals or projects yet."
-              body="Goal and project management opens in phase 2. Their progress will show here."
+              body="Set a goal or start a project and its progress will show here."
+              action={
+                <Link href="/goals" className="text-[13px] text-brass hover:text-brass-strong">
+                  Set a goal
+                </Link>
+              }
             />
           ) : (
             <ul className="mt-3 space-y-3">
               {data.goals.map((g) => (
-                <ProgressRow key={g.id} title={g.title} value={g.progress} meta={g.target_date ? `by ${relativeDayLabel(g.target_date, data.today)}` : g.category} />
+                <ProgressRow
+                  key={g.id}
+                  href={`/goals/${g.id}`}
+                  title={g.title}
+                  value={g.progress}
+                  meta={g.target_date ? `by ${relativeDayLabel(g.target_date, data.today).toLowerCase()}` : g.basis}
+                  warning={g.stalled !== null ? `No progress for ${g.stalled} days` : undefined}
+                />
               ))}
               {data.projects.map((p) => (
-                <ProgressRow
-                  key={p.id}
-                  title={p.name}
-                  value={p.total ? p.done / p.total : null}
-                  meta={p.total ? `${p.done}/${p.total} tasks` : "No tasks yet"}
-                />
+                <ProgressRow key={p.id} href={`/projects/${p.id}`} title={p.name} value={p.progress} meta={p.basis} />
               ))}
             </ul>
           )}
@@ -183,16 +199,28 @@ async function HomeContent() {
           <SectionHeading
             title="Habits today"
             detail={habitsDue.length ? `${habitsDue.filter((h) => h.doneToday).length}/${habitsDue.length}` : undefined}
+            action={
+              <Link href="/habits" className="text-[13px] text-ink-3 hover:text-ink-1">
+                All habits
+              </Link>
+            }
           />
           {habitsDue.length === 0 ? (
             <EmptyState
               title={data.habits.length ? "No habits scheduled for today." : "No habits yet."}
-              body={data.habits.length ? undefined : "Habit tracking opens with Goals & habits in phase 2. Check-offs will happen right here."}
+              body={data.habits.length ? undefined : "Add a habit and you can tick it off right here each day."}
+              action={
+                data.habits.length ? undefined : (
+                  <Link href="/habits" className="text-[13px] text-brass hover:text-brass-strong">
+                    Add a habit
+                  </Link>
+                )
+              }
             />
           ) : (
             <div className="mt-2 -mx-2">
               {habitsDue.map((h) => (
-                <HabitToggle key={h.id} id={h.id} name={h.name} done={h.doneToday} />
+                <HabitToggle key={h.id} id={h.id} name={h.name} done={h.doneToday} detail={h.detail} />
               ))}
             </div>
           )}
@@ -228,6 +256,70 @@ async function HomeContent() {
   );
 }
 
+function PlanCard({ plan, evening, tomorrow }: { plan: HomeData["plan"]; evening: boolean; tomorrow: string }) {
+  if (!plan.planned) {
+    return (
+      <Panel className="flex flex-col gap-3 p-5">
+        <SectionHeading title="Today’s plan" />
+        <p className="text-sm leading-relaxed text-ink-2">
+          {evening ? "You didn’t plan today. You can still close the day, or get tomorrow ready." : "Pick up to five tasks that would make today a good day, and block time for them."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {evening ? (
+            <>
+              <Link href="/plan/shutdown" className={buttonVariants({ variant: "primary", size: "sm" })}>
+                Shut down the day
+              </Link>
+              <Link href={`/plan?date=${tomorrow}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                Plan tomorrow
+              </Link>
+            </>
+          ) : (
+            <Link href="/plan" className={buttonVariants({ variant: "primary", size: "sm" })}>
+              Plan your day
+            </Link>
+          )}
+        </div>
+      </Panel>
+    );
+  }
+  const done = plan.top.filter((t) => t.done).length;
+  return (
+    <Panel className="flex flex-col gap-3 p-5">
+      <SectionHeading
+        title="Today’s plan"
+        detail={plan.top.length ? `${done}/${plan.top.length}` : undefined}
+        action={
+          <Link href="/plan" className="text-[13px] text-ink-3 hover:text-ink-1">
+            Edit plan
+          </Link>
+        }
+      />
+      {plan.intention && <p className="border-l-2 border-brass/60 pl-3 text-sm italic text-ink-2">{plan.intention}</p>}
+      {plan.top.length === 0 ? (
+        <p className="text-sm text-ink-3">No top tasks chosen. Your intention is set.</p>
+      ) : (
+        <ol className="flex flex-col gap-1.5">
+          {plan.top.map((t) => (
+            <li key={t.id} className="flex items-center gap-3">
+              <TaskCheck id={t.id} title={t.title} done={t.done} size="sm" />
+              <Link href={`/tasks/${t.id}`} className={cn("min-w-0 truncate text-sm hover:underline", t.done ? "text-ink-3 line-through" : "text-ink-1")}>
+                {t.title}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      {evening && !plan.shutDown && (
+        <Link href="/plan/shutdown" className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "w-fit")}>
+          Shut down the day
+        </Link>
+      )}
+      {plan.shutDown && <p className="text-[12px] text-lume">Day closed. Nice work.</p>}
+    </Panel>
+  );
+}
+
 function TodayProgress({ data }: { data: HomeData }) {
   const { done, total } = data.completion;
   return (
@@ -260,13 +352,16 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "si
   );
 }
 
-function ProgressRow({ title, value, meta }: { title: string; value: number | null; meta: string }) {
+function ProgressRow({ title, value, meta, href, warning }: { title: string; value: number | null; meta: string; href: string; warning?: string }) {
   return (
     <li className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="truncate text-sm text-ink-1">{title}</p>
+        <Link href={href} className="truncate text-sm text-ink-1 hover:underline">
+          {title}
+        </Link>
         <p className="shrink-0 text-[12px] text-ink-3">{value === null ? meta : `${Math.round(value * 100)}%`}</p>
       </div>
+      {warning && <p className="text-[12px] text-brass">{warning}</p>}
       <div className="h-1 overflow-hidden rounded-full bg-surface-3">
         <div className="h-full rounded-full bg-lume" style={{ width: `${Math.round((value ?? 0) * 100)}%` }} />
       </div>

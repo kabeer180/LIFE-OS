@@ -33,6 +33,8 @@ export type FocusContext = {
   nextEventTitle?: string | null;
   /** IDs of goals that are currently active. */
   activeGoalIds: ReadonlySet<string>;
+  /** Tasks the user chose as today's top tasks in their daily plan. */
+  plannedTaskIds?: ReadonlySet<string>;
 };
 
 export type FocusReason = { label: string; points: number };
@@ -95,6 +97,8 @@ export function scoreTask(task: FocusTask, ctx: FocusContext): FocusCandidate {
   if (task.scheduled_date && daysBetween(task.scheduled_date, ctx.today) >= 0) {
     add(12, task.scheduled_date === ctx.today ? "Planned for today" : "Planned earlier and still open");
   }
+
+  if (ctx.plannedTaskIds?.has(task.id)) add(20, "One of your top tasks for today");
 
   if (task.status === "in_progress") add(8, "Already in progress");
 

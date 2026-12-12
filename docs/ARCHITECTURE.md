@@ -43,7 +43,12 @@ Phase 1 needs CRUD, auth and a few computed views, which Server Actions and RLS 
 
 - **Focus engine** (`src/lib/focus/engine.ts`): scores each open task from priority, deadline distance, due time, scheduled date, status, goal link and how well it fits the free time before the next event. It returns the pick, two alternatives and the reasons with their weights. Pure functions, unit tested.
 - **Daily brief** (`src/lib/brief.ts`): turns today's counts into a few plain sentences. It is labelled as computed, not written by AI.
+- **Planning** (Phase 2): smart capture (`src/lib/capture/parse.ts`) turns a typed line into fields and shows what it understood; repeat rules (`src/lib/recurrence.ts`) are a small RFC 5545 subset; habit streaks and rates (`src/lib/habits/stats.ts`), goal progress and pace (`src/lib/goals/progress.ts`), calendar expansion (`src/lib/calendar/expand.ts`) and free-slot finding for time blocks (`src/lib/planning/schedule.ts`) are all pure functions with unit tests.
 - **Time zones** (`src/lib/time/zone.ts`): all day boundaries are computed in the user's IANA zone with `Intl`, including DST transitions. Timestamps are compared as instants, never as strings, because Postgres and JavaScript format ISO strings differently.
+
+## Notifications without paid services
+
+LifeOS uses no email, SMS or push provider. A `pg_cron` job runs `private.deliver_due_reminders()` every minute and writes due reminders and nudges into `notifications`. The top bar polls `/api/notifications` every minute while the app is open, shows new items as toasts and in the inbox, and, if the user switches it on in Settings, raises a browser notification through the Notification API. Nothing arrives while every LifeOS tab is closed; a service worker with Web Push could add that later at no cost. Password reset and email change use Supabase Auth's built-in emails, which are rate-limited on the free tier.
 
 ## Jarvis (phase 3)
 
@@ -78,6 +83,6 @@ Tauri 2 wraps the deployed web app, adding a global capture hotkey, tray menu an
 
 | Layer | Tool | Covers |
 | --- | --- | --- |
-| Unit | Vitest | Time zones, focus engine, brief, validation, labels |
-| Database | pgTAP | RLS on every table, cross-user isolation, append-only log, triggers, search |
-| Browser | Playwright script | Full Phase 1 flow, mobile layout, second-user isolation |
+| Unit | Vitest | Time zones, focus engine, brief, capture parsing, recurrence, habits, goals, calendar expansion, planning, validation, labels |
+| Database | pgTAP | RLS on every table, cross-user isolation, append-only log, triggers, search, recurring tasks, reminder delivery |
+| Browser | Playwright scripts | Full Phase 1 and Phase 2 flows, mobile layout, second-user isolation, open-redirect safety |

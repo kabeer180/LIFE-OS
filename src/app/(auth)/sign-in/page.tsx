@@ -18,6 +18,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
         <SignInWithParams searchParams={searchParams} />
       </Suspense>
       <p className="text-sm text-ink-3">
+        <Link href="/forgot-password" className="text-ink-1 underline-offset-4 hover:underline">
+          Forgot your password?
+        </Link>
+      </p>
+      <p className="text-sm text-ink-3">
         New here?{" "}
         <Link href="/sign-up" className="text-ink-1 underline-offset-4 hover:underline">
           Create an account

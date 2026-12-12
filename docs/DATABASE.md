@@ -21,8 +21,9 @@ Postgres on Supabase. The schema for every phase is in place from the start so m
 | `…000400_assistant` | `conversations`, `messages`, `ai_memories`, `ai_actions` |
 | `…000500_life` | `subjects`, `assessments`, `learning_sessions`, `coding_problems`, `contest_results`, `resumes`, `job_applications`, `workouts`, `workout_sets`, `body_metrics`, `daily_health`, `subscriptions`, `transactions`, `budgets`, `savings_goals` |
 | `…000600_automation` | `workflows`, `workflow_runs`, `integrations`, `integration_credentials` |
+| `20261212000100_planning` | Phase 2: `daily_plans`, `weekly_reviews`, `goal_checkins`; new columns on `goals`, `habits`, `habit_logs`, `calendar_events`, `reminders` and `profiles`; `complete_task()`, `reopen_task()`, reminder delivery and its `pg_cron` schedule |
 
-40 tables, all with RLS.
+43 tables, all with RLS. The planning migration is additive: it adds tables, columns, functions and indexes and changes no existing row.
 
 ## Notable tables
 
@@ -33,6 +34,20 @@ Postgres on Supabase. The schema for every phase is in place from the start so m
 **`tasks`**: status (`todo`, `in_progress`, `done`, `cancelled`), priority 1–4, due date and optional time, scheduled date, estimate and actual minutes, recurrence rule (RFC 5545), tags, and optional links to a project, goal, milestone, parent task (subtasks) and the recurring task it was generated from. A trigger sets `completed_at` when a task is marked done and clears it when reopened.
 
 **`calendar_events`**: timestamps with time zone, `all_day`, category (class, exam, meeting, focus, personal, deadline, workout, other), recurrence rule, and `source` + `external_id` (unique per source) for calendar sync.
+
+**`daily_plans`**: one row per user and day (`unique (user_id, plan_date)`): up to five ordered `top_task_ids`, an intention, `planned_at`, and the evening shutdown (`shutdown_at`, wins, reflection, energy and mood 1–5). Ids that no longer resolve are ignored when read.
+
+**`weekly_reviews`**: one row per user and week start: what went well, what to improve, next week's focus and a `stats` snapshot of the week's numbers taken when the review is saved.
+
+**`goal_checkins`**: each progress update on a goal (value or percentage and a note). Inserting one, completing a linked task or milestone, or logging a linked habit moves `goals.progress_updated_at`, which drives the "stalled" warning.
+
+**Recurring tasks**: `complete_task(task_id)` marks a task done and, if it has a repeat rule, creates the next occurrence, with its checklist, in the same transaction; the server action then moves the task's reminder to the new occurrence using `reminders.offset_minutes`. `reopen_task(task_id)` undoes it and removes the generated occurrence only if it has not been edited since. Both run as the caller, so RLS applies.
+
+**Recurring events**: one row with an RFC 5545 rule, expanded into occurrences in the app (`src/lib/calendar/expand.ts`). Deleting one date adds it to `recurrence_exceptions`.
+
+**`habit_logs.kind`**: `done` (with a count) or `skip`, a planned rest day that keeps the streak without counting as done.
+
+**Reminders and nudges**: `private.deliver_due_reminders()` runs every minute from `pg_cron` (job `lifeos-deliver-reminders`). It turns due task reminders, habit reminders (once per day, `habits.last_reminded_on`) and the morning plan and evening shutdown nudges (`profiles.nudge_plan`, `nudge_shutdown`, once per day each) into rows in `notifications`. It is in the `private` schema and not callable through the API. Databases without `pg_cron` skip the schedule; nothing else depends on it.
 
 **`time_entries`**: focus and activity sessions. `ended_at` is null while running, a partial unique index allows one running entry per user, and `duration_minutes` is a generated column.
 
@@ -56,6 +71,8 @@ Postgres on Supabase. The schema for every phase is in place from the start so m
 `GET /api/export` returns every table above except `integration_credentials` (secrets) and `knowledge_chunks` (embeddings, which are derived from notes and rebuilt on import). Queries run as the user, so the export contains only their rows.
 
 ## Tests
+
+`supabase/tests/database/002_planning.test.sql` (32 assertions) covers Phase 2: privileges on the new tables and functions, recurring tasks rolling forward and back, the goal progress trigger, a second user unable to read or change plans, reviews, check-ins or someone else's tasks through `complete_task`, and reminder and nudge delivery happening exactly once.
 
 `supabase/tests/database/001_security.test.sql` (pgTAP, 29 assertions) checks:
 

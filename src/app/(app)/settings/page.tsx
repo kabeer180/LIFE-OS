@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Panel, Skeleton } from "@/components/ui/misc";
 import { PageHeader } from "@/components/common/page-header";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { NotificationSettings } from "@/components/settings/notification-settings";
+import { EmailForm, PasswordForm } from "@/components/settings/account-forms";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -42,10 +44,21 @@ async function SettingsContent() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Panel className="p-5">
-        <SectionTitle id="settings-profile" title="Profile" body="Used to compute your day, deadlines and greetings." />
-        <ProfileForm profile={viewer.profile} timeZones={listTimeZones()} intent="settings" />
-      </Panel>
+      <div className="flex flex-col gap-6">
+        <Panel className="p-5">
+          <SectionTitle id="settings-profile" title="Profile" body="Used to compute your day, deadlines and greetings." />
+          <ProfileForm profile={viewer.profile} timeZones={listTimeZones()} intent="settings" />
+        </Panel>
+
+        <Panel className="scroll-mt-20 p-5" id="notifications">
+          <SectionTitle
+            id="settings-notifications"
+            title="Notifications"
+            body="Reminders and nudges appear in the bell at the top of the screen. Nothing is emailed or sent outside LifeOS."
+          />
+          <NotificationSettings nudgePlan={viewer.profile.nudge_plan} nudgeShutdown={viewer.profile.nudge_shutdown} />
+        </Panel>
+      </div>
 
       <div className="flex flex-col gap-6">
         <Panel className="p-5">
@@ -61,6 +74,20 @@ async function SettingsContent() {
               <LogOut /> Sign out
             </Button>
           </form>
+        </Panel>
+
+        <Panel className="p-5">
+          <SectionTitle id="settings-password" title="Password" body="If you've forgotten it, sign out and use “Forgot password” on the sign-in page." />
+          <PasswordForm />
+        </Panel>
+
+        <Panel className="p-5">
+          <SectionTitle
+            id="settings-email"
+            title="Email address"
+            body="LifeOS sends a confirmation link. Your email changes only after you open it."
+          />
+          <EmailForm current={viewer.email} />
         </Panel>
 
         <Panel className="p-5">

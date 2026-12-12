@@ -15,7 +15,8 @@ const titleClass = "truncate text-[15px] font-semibold text-ink-1";
 function PageTitle() {
   const pathname = usePathname();
   const m = ALL_MODULES.find((x) => pathname === x.href || pathname.startsWith(`${x.href}/`));
-  return <h1 className={titleClass}>{m?.label ?? "LifeOS"}</h1>;
+  const label = m?.label ?? (pathname.startsWith("/review") ? "Weekly review" : "LifeOS");
+  return <h1 className={titleClass}>{label}</h1>;
 }
 
 export function Topbar({ status }: { status: React.ReactNode }) {

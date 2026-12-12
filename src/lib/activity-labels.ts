@@ -17,11 +17,59 @@ const VERBS: Record<string, string> = {
   "profile.onboarded": "Set up profile",
   "profile.updated": "Updated profile",
   "data.exported": "Exported all data",
+  "task.updated": "Edited task",
+  "task.todo": "Moved task back to to-do",
+  "task.recurred": "Scheduled the next repeat of",
+  "task.restored": "Restored task",
+  "task.rescheduled": "Rescheduled task",
+  "task.subtask_added": "Added subtask",
+  "task.time_blocked": "Blocked time for",
+  "checklist.removed": "Removed checklist item",
+  "event.updated": "Edited event",
+  "event.occurrence_removed": "Removed one date of",
+  "event.series_ended": "Ended repeating event",
+  "event.restored": "Restored event",
+  "project.created": "Created project",
+  "project.updated": "Edited project",
+  "project.completed": "Completed project",
+  "project.planning": "Moved project to planning",
+  "project.active": "Reactivated project",
+  "project.paused": "Paused project",
+  "project.archived": "Archived project",
+  "project.deleted": "Deleted project",
+  "milestone.created": "Added milestone",
+  "milestone.completed": "Reached milestone",
+  "milestone.reopened": "Reopened milestone",
+  "milestone.deleted": "Deleted milestone",
+  "goal.created": "Set goal",
+  "goal.updated": "Edited goal",
+  "goal.checked_in": "Logged progress on",
+  "goal.completed": "Achieved goal",
+  "goal.active": "Resumed goal",
+  "goal.paused": "Paused goal",
+  "goal.abandoned": "Dropped goal",
+  "goal.deleted": "Deleted goal",
+  "habit.created": "Started habit",
+  "habit.updated": "Edited habit",
+  "habit.skipped": "Took a rest day from",
+  "habit.archived": "Archived habit",
+  "habit.restored": "Restored habit",
+  "habit.deleted": "Deleted habit",
+  "plan.saved": "Planned the day",
+  "plan.auto_scheduled": "Blocked time",
+  "plan.shutdown": "Shut down the day",
+  "review.saved": "Wrote the weekly review",
+  "account.password_changed": "Changed password",
+  "account.email_change_requested": "Requested an email change",
 };
+
+/** Actions whose summary is already a full description, so it isn't quoted. */
+const SELF_DESCRIBED = new Set(["plan.saved", "plan.auto_scheduled", "plan.shutdown", "review.saved"]);
 
 export function describeActivity(action: string, summary: string | null) {
   const verb = VERBS[action];
   if (!verb) return summary ?? action;
-  if (!summary || action.startsWith("focus.") || action.startsWith("profile.") || action === "data.exported") return verb;
+  if (SELF_DESCRIBED.has(action)) return summary ?? verb;
+  if (!summary || action.startsWith("focus.") || action.startsWith("profile.") || action.startsWith("account.") || action === "data.exported") return verb;
   return `${verb} “${summary}”`;
 }

@@ -276,11 +276,16 @@ try {
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("mobile home has no horizontal page overflow", overflow <= 0, `overflow=${overflow}`);
   await mp.waitForTimeout(1500);
-  const ribbonScrolled = await mp.evaluate(() => {
-    const el = document.querySelector("main .overflow-x-auto");
-    return el ? el.scrollLeft : -1;
+  // The ribbon scrolls so that "now" is in view; early in the day that means not scrolling at all.
+  const nowVisible = await mp.evaluate(() => {
+    const hand = document.querySelector("main [data-now-hand]");
+    const box = hand?.closest(".overflow-x-auto");
+    if (!hand || !box) return "no-hand";
+    const h = hand.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    return h.left >= b.left && h.left <= b.right ? "visible" : `off-screen (${Math.round(h.left)} vs ${Math.round(b.left)}–${Math.round(b.right)})`;
   });
-  check("mobile ribbon starts scrolled toward now", ribbonScrolled > 0, `scrollLeft=${ribbonScrolled}`);
+  check("mobile ribbon shows the current time", nowVisible === "visible" || nowVisible === "no-hand", nowVisible);
   await shot("11-mobile-home", mp);
   await mp.getByRole("button", { name: "Open navigation" }).first().click();
   await mp.waitForTimeout(400);

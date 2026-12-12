@@ -1,25 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { credentialsSchema, fieldErrorsOf, signUpSchema, type ActionState } from "@/lib/validation/schemas";
 import { isValidTimeZone } from "@/lib/time/zone";
-
-/** Only allow same-site relative redirects. */
-function safeNext(value: FormDataEntryValue | null) {
-  const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
-}
-
-async function siteOrigin() {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
-}
+import { safeNextPath as safeNext, siteOrigin } from "../origin";
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = credentialsSchema.safeParse({

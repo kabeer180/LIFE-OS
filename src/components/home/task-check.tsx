@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { setTaskStatus } from "@/server/actions/tasks";
 
 /** Round completion toggle with optimistic feedback. */
-export function TaskCheck({ id, title, done }: { id: string; title: string; done: boolean }) {
+export function TaskCheck({ id, title, done, size = "md" }: { id: string; title: string; done: boolean; size?: "sm" | "md" }) {
   const [optimistic, setOptimistic] = React.useOptimistic(done);
   const [pending, start] = React.useTransition();
 
@@ -22,12 +22,13 @@ export function TaskCheck({ id, title, done }: { id: string; title: string; done
         start(async () => {
           setOptimistic(!optimistic);
           const r = await setTaskStatus({ id, status: optimistic ? "todo" : "done" });
-          if (!r.ok) toast.error(r.message);
-          else if (!optimistic) toast.success(`Completed “${title}”.`);
+          if (!r.ok) toast.error(r.message ?? "Couldn't update the task.");
+          else if (r.message) toast.success(r.message);
         })
       }
       className={cn(
-        "grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors",
+        "grid shrink-0 place-items-center rounded-full border transition-colors",
+        size === "sm" ? "size-4" : "size-[18px]",
         optimistic ? "border-lume bg-lume text-canvas" : "border-line-strong hover:border-lume",
       )}
     >

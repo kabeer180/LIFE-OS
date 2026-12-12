@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { toggleHabitToday } from "@/server/actions/habits";
 
-export function HabitToggle({ id, name, done }: { id: string; name: string; done: boolean }) {
+export function HabitToggle({ id, name, done, detail }: { id: string; name: string; done: boolean; detail?: string | null }) {
   const [optimistic, setOptimistic] = React.useOptimistic(done);
   const [pending, start] = React.useTransition();
   return (
@@ -32,7 +32,8 @@ export function HabitToggle({ id, name, done }: { id: string; name: string; done
       >
         {optimistic && <Check className="size-3" strokeWidth={3} />}
       </span>
-      <span className={cn("truncate", optimistic ? "text-ink-3 line-through decoration-ink-4" : "text-ink-1")}>{name}</span>
+      <span className={cn("min-w-0 flex-1 truncate", optimistic ? "text-ink-3 line-through decoration-ink-4" : "text-ink-1")}>{name}</span>
+      {detail && <span className="font-numeric shrink-0 text-[12px] text-ink-3">{detail}</span>}
     </button>
   );
 }

@@ -11,6 +11,11 @@ import {
   todayInZone,
 } from "@/lib/time/zone";
 import { recommendFocus, type FocusRecommendation, type FocusTask } from "@/lib/focus/engine";
+import { stalledDays } from "@/lib/goals/progress";
+import { indexLogs, isScheduledOn, startOfWeek, weekTotal } from "@/lib/habits/stats";
+import { loadOccurrences } from "./calendar";
+import { goalStats } from "./goals";
+import { projectProgress } from "./projects";
 
 /** Compare timestamps as instants: Postgres and JavaScript format ISO strings differently. */
 const ms = (iso: string) => Date.parse(iso);
@@ -46,9 +51,15 @@ export type HomeData = {
     tracked: { id: string; startMin: number; endMin: number; running: boolean }[];
   };
   upcoming: UpcomingItem[];
-  goals: { id: string; title: string; category: string; target_date: string | null; progress: number | null }[];
-  projects: { id: string; name: string; target_date: string | null; done: number; total: number }[];
-  habits: { id: string; name: string; target_count: number; doneToday: boolean; dueToday: boolean }[];
+  goals: { id: string; title: string; category: string; target_date: string | null; progress: number | null; basis: string; stalled: number | null }[];
+  projects: { id: string; name: string; target_date: string | null; progress: number | null; basis: string }[];
+  habits: { id: string; name: string; cadence: string; target_count: number; doneToday: boolean; dueToday: boolean; detail: string | null }[];
+  plan: {
+    planned: boolean;
+    shutDown: boolean;
+    intention: string | null;
+    top: { id: string; title: string; done: boolean }[];
+  };
   notes: { id: string; title: string; kind: string; updated_at: string; tags: string[] }[];
   runningTimer: { id: string; started_at: string; task_id: string | null; task_title: string | null } | null;
   trackedMinutesToday: number;
@@ -80,7 +91,7 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
   const horizonEnd = dayBoundsUtc(addDays(today, 7), tz).end;
   const supabase = await createClient();
 
-  const [openRes, doneRes, eventsRes, goalsRes, projectsRes, habitsRes, notesRes, timeRes] = await Promise.all([
+  const [openRes, doneRes, occurrences, goalsRes, projectsRes, habitsRes, notesRes, timeRes, planRes, logsRes] = await Promise.all([
     supabase
       .from("tasks")
       .select("id, title, status, priority, due_date, due_time, scheduled_date, estimate_minutes, goal_id, project:projects(name)")
@@ -95,30 +106,23 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
       .gte("completed_at", dayStart.toISOString())
       .lt("completed_at", dayEnd.toISOString())
       .order("completed_at", { ascending: false }),
-    supabase
-      .from("calendar_events")
-      .select("id, title, category, starts_at, ends_at, all_day")
-      .lt("starts_at", horizonEnd.toISOString())
-      .gt("ends_at", dayStart.toISOString())
-      .order("starts_at", { ascending: true })
-      .limit(100),
+    loadOccurrences(supabase, dayStart, horizonEnd, tz),
     supabase
       .from("goals")
-      .select("id, title, category, target_date, progress_mode, metric_start, metric_target, metric_current, manual_progress, milestones(completed_at)")
+      .select("id, title, category, target_date, status, progress_mode, metric_unit, metric_start, metric_target, metric_current, manual_progress, progress_updated_at")
       .eq("status", "active")
       .order("target_date", { ascending: true, nullsFirst: false })
-      .limit(6),
+      .limit(20),
     supabase
       .from("projects")
-      .select("id, name, target_date, tasks(status)")
+      .select("id, name, target_date")
       .in("status", ["planning", "active"])
       .order("position", { ascending: true })
       .limit(6),
     supabase
       .from("habits")
-      .select("id, name, cadence, target_count, weekdays, habit_logs(log_date, count)")
+      .select("id, name, cadence, target_count, weekdays, created_at")
       .is("archived_at", null)
-      .eq("habit_logs.log_date", today)
       .order("position", { ascending: true }),
     supabase
       .from("notes")
@@ -132,9 +136,11 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
       .or(`ended_at.is.null,ended_at.gt.${dayStart.toISOString()}`)
       .lt("started_at", dayEnd.toISOString())
       .order("started_at", { ascending: true }),
+    supabase.from("daily_plans").select("top_task_ids, intention, planned_at, shutdown_at").eq("plan_date", today).maybeSingle(),
+    supabase.from("habit_logs").select("habit_id, log_date, count, kind").gte("log_date", addDays(today, -6)).lte("log_date", today).limit(1000),
   ]);
 
-  const firstError = [openRes, doneRes, eventsRes, goalsRes, projectsRes, habitsRes, notesRes, timeRes].find((r) => r.error)?.error;
+  const firstError = [openRes, doneRes, goalsRes, projectsRes, habitsRes, notesRes, timeRes, planRes, logsRes].find((r) => r.error)?.error;
   if (firstError) throw new Error(`Couldn't load your dashboard: ${firstError.message}`);
 
   const openTasks: HomeTask[] = (openRes.data ?? []).map((t) => ({
@@ -162,7 +168,14 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
   let dayStartMin = timeToMinutes(viewer.profile.day_starts_at);
   let dayEndMin = timeToMinutes(viewer.profile.day_ends_at);
 
-  const events = eventsRes.data ?? [];
+  const events = occurrences.map((o) => ({
+    id: o.key,
+    title: o.title,
+    category: o.category,
+    starts_at: new Date(o.start).toISOString(),
+    ends_at: new Date(o.end).toISOString(),
+    all_day: o.all_day,
+  }));
   const todaysTimed = events.filter((e) => !e.all_day && ms(e.starts_at) < dayEnd.getTime());
   const ribbonEvents: RibbonEvent[] = todaysTimed.map((e) => {
     const startMin = ms(e.starts_at) < dayStart.getTime() ? 0 : minutesOfDayInZone(new Date(e.starts_at), tz);
@@ -200,7 +213,10 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
   const availableMinutes = Math.max(0, (nextEvent ? nextEvent.startMin : Math.max(dayEndMin, nowMinutes)) - nowMinutes);
 
   const goalsRaw = goalsRes.data ?? [];
+  const plan = planRes.data;
+  const plannedIds = plan?.planned_at ? plan.top_task_ids : [];
   const focus = recommendFocus(openTasks, {
+    plannedTaskIds: new Set(plannedIds),
     today,
     nowMinutes,
     availableMinutes,
@@ -232,37 +248,62 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "00:00").localeCompare(b.time ?? "00:00"))
     .slice(0, 8);
 
-  const goals = goalsRaw.map((g) => {
-    let progress: number | null = null;
-    if (g.progress_mode === "manual" && g.manual_progress != null) progress = g.manual_progress / 100;
-    if (g.progress_mode === "metric" && g.metric_target != null && g.metric_current != null) {
-      const start = g.metric_start ?? 0;
-      const span = g.metric_target - start;
-      progress = span === 0 ? 1 : (g.metric_current - start) / span;
+  const [gStats, pStats] = await Promise.all([
+    goalStats(supabase, goalsRaw),
+    projectProgress(
+      supabase,
+      (projectsRes.data ?? []).map((p) => p.id),
+    ),
+  ]);
+  const goals = goalsRaw
+    .map((g) => {
+      const st = gStats.get(g.id)!;
+      return { id: g.id, title: g.title, category: g.category, target_date: g.target_date, progress: st.value, basis: st.basis, stalled: stalledDays(g, now) };
+    })
+    // Stalled goals first, so they get attention; then by target date.
+    .sort((a, b) => (b.stalled ?? -1) - (a.stalled ?? -1))
+    .slice(0, 6);
+
+  const projects = (projectsRes.data ?? []).map((p) => {
+    const st = pStats.get(p.id)!;
+    return { id: p.id, name: p.name, target_date: p.target_date, progress: st.value, basis: st.basis };
+  });
+
+  const logsByHabit = new Map<string, { log_date: string; count: number; kind: string }[]>();
+  for (const l of logsRes.data ?? []) logsByHabit.set(l.habit_id, [...(logsByHabit.get(l.habit_id) ?? []), l]);
+  const weekStart = startOfWeek(today, viewer.profile.week_starts_on);
+  const habits = (habitsRes.data ?? []).map((h) => {
+    const logs = indexLogs(logsByHabit.get(h.id) ?? []);
+    const log = logs.get(today);
+    const def = { cadence: h.cadence, target_count: h.target_count, weekdays: h.weekdays, created_on: today };
+    if (h.cadence === "weekly") {
+      // Only this week's last 7 days are loaded; days before the week starts are ignored by weekTotal.
+      const total = weekTotal(logs, weekStart, today).total;
+      return { id: h.id, name: h.name, cadence: h.cadence, target_count: h.target_count, doneToday: total >= h.target_count, dueToday: true, detail: `${total}/${h.target_count} this week` };
     }
-    if (g.progress_mode === "milestones" && g.milestones.length > 0) {
-      progress = g.milestones.filter((m) => m.completed_at).length / g.milestones.length;
-    }
+    const skipped = log?.kind === "skip";
+    const count = log?.kind === "done" ? log.count : 0;
     return {
-      id: g.id,
-      title: g.title,
-      category: g.category,
-      target_date: g.target_date,
-      progress: progress === null ? null : Math.max(0, Math.min(1, progress)),
+      id: h.id,
+      name: h.name,
+      cadence: h.cadence,
+      target_count: h.target_count,
+      doneToday: count >= h.target_count,
+      dueToday: isScheduledOn(def, today),
+      detail: skipped ? "Rest day" : h.target_count > 1 ? `${count}/${h.target_count}` : null,
     };
   });
 
-  const projects = (projectsRes.data ?? []).map((p) => {
-    const live = p.tasks.filter((t) => t.status !== "cancelled");
-    return { id: p.id, name: p.name, target_date: p.target_date, done: live.filter((t) => t.status === "done").length, total: live.length };
-  });
-
-  const weekday = getZonedParts(now, tz).weekday;
-  const habits = (habitsRes.data ?? []).map((h) => {
-    const log = h.habit_logs.find((l) => l.log_date === today);
-    const dueToday = h.cadence === "weekly" || h.weekdays.length === 0 || h.weekdays.includes(weekday);
-    return { id: h.id, name: h.name, target_count: h.target_count, doneToday: !!log && log.count >= h.target_count, dueToday };
-  });
+  const openById = new Map(openTasks.map((t) => [t.id, t]));
+  const doneById = new Map(completedToday.map((t) => [t.id, t]));
+  const planTop = plannedIds
+    .map((id) => {
+      const open = openById.get(id);
+      if (open) return { id, title: open.title, done: false };
+      const done = doneById.get(id);
+      return done ? { id, title: done.title, done: true } : null;
+    })
+    .filter((t): t is { id: string; title: string; done: boolean } => t !== null);
 
   const completionPool = openTasks.filter(isToday).length + completedToday.length;
 
@@ -284,6 +325,7 @@ export async function getHomeData(viewer: Viewer): Promise<HomeData> {
     goals,
     projects,
     habits,
+    plan: { planned: !!plan?.planned_at, shutDown: !!plan?.shutdown_at, intention: plan?.intention ?? null, top: planTop },
     notes: notesRes.data ?? [],
     runningTimer: runningEntry
       ? {

@@ -12,7 +12,7 @@ The minimum that makes LifeOS useful every day:
 4. Find any note again.
 5. Trust it: private by default, nothing invented, every change logged, everything exportable.
 
-Phase 1 delivers this. Phases 2–3 make it the daily planner and assistant; 4–6 widen it to the rest of life.
+Phase 1 delivers this. Phase 2 makes it the daily planner; phase 3 adds the assistant; 4–6 widen it to the rest of life.
 
 ## Phase 1: Foundation. Done
 
@@ -27,14 +27,21 @@ Tested: 29 database assertions, 26 unit tests and a 49-check browser walkthrough
 
 Not in this phase: password reset emails, editing existing items (delete and re-create for now), file uploads.
 
-## Phase 2: Planning
+## Phase 2: Planning. Done
 
-- Task editing, subtasks and checklists, recurring tasks, reminders, Kanban board, task history
-- Projects with milestones and progress
-- Goals by category and horizon with milestones, metric or manual progress, and weekly actions
-- Habits with daily or weekly targets, streaks and check-offs on Home
-- Calendar month and week views, recurring events
-- Password reset and email change
+- **Planning loop:** morning plan (top three tasks, an intention, time blocks on the calendar), evening shutdown (wins, reflection, energy and mood, roll unfinished tasks to tomorrow) and a weekly review with the week's numbers
+- **Tasks:** smart capture (`tomorrow 7pm p1 #tag +project ~45m every mon`), full editing, subtasks, checklists, repeat rules that roll forward on completion, reminders, snooze, filters, a Kanban board and per-task history
+- **Projects** with status, area, target date, milestones, a task board, progress against an even pace and a health badge
+- **Goals** by category and horizon, with a "why", milestones, metric, manual, task or milestone progress, check-ins, weekly actions, sub-goals and stalled warnings
+- **Habits** with daily or weekly targets and chosen weekdays, rest days that keep a streak, best streak, 30-day rate, a 6-month heatmap, corrections for past days and check-offs on Home
+- **Calendar** month, week and agenda views, recurring events with "delete this date only", and task deadlines and focus blocks shown alongside events
+- **Notifications:** an in-app inbox fed by a database job every minute (task reminders, habit reminders, plan and shutdown nudges), optional browser notifications while LifeOS is open
+- **Search** across tasks, events, notes, projects, goals and habits from `⌘K`; keyboard shortcuts (`?` lists them)
+- **Account:** forgot and reset password, change password, change email, week start
+
+Tested: 61 database assertions (32 new), 98 unit tests and a 53-check Phase 2 browser walkthrough alongside the 49-check Phase 1 walkthrough.
+
+Free by design: no paid email, SMS or push service. Reminders arrive in the app (and as browser notifications while it is open); Supabase's built-in auth emails cover password reset and email change. Not in this phase: reminders by email or to a closed browser, calendar sync with Google.
 
 ## Phase 3: Jarvis
 

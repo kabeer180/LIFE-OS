@@ -16,6 +16,7 @@ type Profile = {
   currency: string;
   day_starts_at: string;
   day_ends_at: string;
+  week_starts_on?: number;
 };
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP", "CAD", "AUD", "SGD", "AED", "JPY"];
@@ -77,6 +78,15 @@ export function ProfileForm({
           </Select>
         </Field>
       </div>
+      {intent === "settings" && (
+        <Field label="Week starts on" htmlFor="week_starts_on" errors={e.week_starts_on} hint="Used by weekly habits, the weekly review and “next week”.">
+          <Select id="week_starts_on" name="week_starts_on" defaultValue={String(profile.week_starts_on ?? 1)} className="w-48">
+            <option value="1">Monday</option>
+            <option value="0">Sunday</option>
+            <option value="6">Saturday</option>
+          </Select>
+        </Field>
+      )}
       {state.message && !state.ok && (
         <p role="alert" className="text-sm text-signal">
           {state.message}

@@ -2,7 +2,7 @@
 
 # LifeOS
 
-A personal operating system for one person: tasks, calendar, notes, focus sessions and, in later phases, the Jarvis assistant, goals, career, fitness, finance, analytics and automations. Phase 1 is shipped; the plan for every phase is in `docs/ROADMAP.md`.
+A personal operating system for one person: tasks, calendar, notes, focus sessions and, in later phases, the Jarvis assistant, goals, career, fitness, finance, analytics and automations. Phases 1 (foundation) and 2 (planning: daily plan and shutdown, weekly review, projects, goals, habits, recurring tasks and events, reminders) are shipped; the plan for every phase is in `docs/ROADMAP.md`.
 
 ## Where it runs
 
@@ -39,7 +39,7 @@ npm run db:start    # local Supabase (needs Docker), applies supabase/migrations
 npm run db:test     # pgTAP security tests in supabase/tests/database
 ```
 
-`E2E_BASE_URL=http://localhost:3000 node e2e/phase1-walkthrough.mjs` runs the 49-check browser walkthrough. It signs up its own throwaway account, so run it only against a local database with email auto-confirm on (the `supabase start` default), never against the live project.
+`E2E_BASE_URL=http://localhost:3000 node e2e/phase1-walkthrough.mjs` runs the 49-check browser walkthrough and `e2e/phase2-walkthrough.mjs` the 53-check Phase 2 one (optional `E2E_DB_URL`, `E2E_SUPABASE_URL`, `E2E_SERVICE_ROLE_KEY` enable its notification and password-reset steps; local keys only). They sign up throwaway accounts, so run them only against a local database with email auto-confirm on (the `supabase start` default), never against the live project.
 
 ## Conventions that bite
 
@@ -48,4 +48,6 @@ npm run db:test     # pgTAP security tests in supabase/tests/database
 - Forms use `keepValuesOnSubmit` (`src/lib/hooks`) so a validation error does not wipe what was typed.
 - Supabase calls time out after 10 seconds (`src/lib/supabase/fetch.ts`) and surface the error screen instead of hanging.
 - Migrations: hosted Supabase grants every privilege on new tables to `anon` and `authenticated`, so `private.enable_owner_rls` revokes everything first, then grants only what the table needs. Run `npm run db:test` after any schema change; apply a new migration to the hosted project only after it passes locally.
+- The project is free-tier only: no paid email, SMS or push services. Reminders and nudges are rows in `notifications` written by the `pg_cron` job `lifeos-deliver-reminders` (`private.deliver_due_reminders()`), polled by the top bar every minute.
+- Server components cannot import plain values from a `"use client"` module (they arrive as client references). Shared constants go in `src/lib`.
 - Design system "Chronograph" is in `docs/DESIGN_SYSTEM.md`; architecture in `docs/ARCHITECTURE.md`; schema in `docs/DATABASE.md`.

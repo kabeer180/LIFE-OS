@@ -1,10 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-
-function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/home";
-}
+import { safeNextPath as safeNext } from "@/server/origin";
 
 /**
  * Completes email confirmation and magic-link sign-in.
