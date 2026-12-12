@@ -13,17 +13,4 @@ export async function siteOrigin() {
 }
 
 /** Only same-site relative paths; anything else falls back to Home. */
-export function safeNextPath(value: unknown) {
-  const next = typeof value === "string" ? value : "";
-  if (!next.startsWith("/") || next.length > 2000) return "/home";
-  // Resolve the way a browser would (it drops tabs and newlines, and treats "\\" as "/"),
-  // then accept the result only if it stays on this site.
-  try {
-    const base = "http://same-site.invalid";
-    const url = new URL(next, base);
-    if (url.origin !== base) return "/home";
-    return `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return "/home";
-  }
-}
+export { safeNext as safeNextPath } from "@/lib/auth/oauth";

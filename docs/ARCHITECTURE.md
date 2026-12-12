@@ -21,7 +21,7 @@ Browser ──► Next.js (Vercel or any Node host)
                      │
                      ▼
              Supabase
-             ├─ Auth                  email + password (OAuth later)
+             ├─ Auth                  email + password, Google (OAuth)
              ├─ Postgres + RLS        all application data
              ├─ pgvector, pg_trgm     semantic and fuzzy search (vectors used from phase 3)
              └─ Storage               files, from phase 4

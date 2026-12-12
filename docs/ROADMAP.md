@@ -39,7 +39,7 @@ Not in this phase: password reset emails, editing existing items (delete and re-
 - **Search** across tasks, events, notes, projects, goals and habits from `⌘K`; keyboard shortcuts (`?` lists them)
 - **Account:** forgot and reset password, change password, change email, week start
 
-Tested: 61 database assertions (32 new), 98 unit tests and a 53-check Phase 2 browser walkthrough alongside the 49-check Phase 1 walkthrough.
+Tested: 61 database assertions (32 new), 104 unit tests and a 53-check Phase 2 browser walkthrough alongside the 49-check Phase 1 walkthrough.
 
 Free by design: no paid email, SMS or push service. Reminders arrive in the app (and as browser notifications while it is open); Supabase's built-in auth emails cover password reset and email change. Not in this phase: reminders by email or to a closed browser, calendar sync with Google.
 

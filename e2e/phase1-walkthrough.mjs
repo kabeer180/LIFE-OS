@@ -46,9 +46,9 @@ try {
   await page.fill("#display_name", "Asha Rao");
   await page.fill("#email", "not-an-email");
   await page.fill("#password", "short");
-  await page.click("button[type=submit]");
+  await page.click("form:has(#email) button[type=submit]");
   await page.waitForTimeout(800);
-  const errText = await page.locator("form:visible").innerText();
+  const errText = await page.locator("form:has(#email)").innerText();
   check("sign-up shows field validation errors", /email/i.test(errText) && /8/.test(errText));
   await shot("01-signup-errors");
 
@@ -56,7 +56,7 @@ try {
   await page.fill("#display_name", "Asha Rao");
   await page.fill("#email", email);
   await page.fill("#password", password);
-  await page.click("button[type=submit]");
+  await page.click("form:has(#email) button[type=submit]");
   await page.waitForURL("**/onboarding", { timeout: 15000 });
   check("sign-up lands on onboarding", true);
   const tzVal = await page.locator("#timezone").inputValue();
@@ -305,9 +305,9 @@ try {
   // 17. Wrong password
   await page.fill("#email:visible", email);
   await page.fill("#password:visible", "wrong-password-1");
-  await page.click("button[type=submit]:visible");
+  await page.click("form:has(#email:visible) button[type=submit]");
   await page.waitForTimeout(1200);
-  const wp = await page.locator("form:visible").innerText();
+  const wp = await page.locator("form:has(#email:visible)").innerText();
   await shot("14-wrong-password");
   check("wrong password shows a clear error", /incorrect|invalid|match/i.test(wp), JSON.stringify(wp).slice(0, 200) + " " + page.url());
 
@@ -318,7 +318,7 @@ try {
   await p2.fill("#display_name", "Ben");
   await p2.fill("#email", `ben.${stamp}@example.com`);
   await p2.fill("#password", password);
-  await p2.click("button[type=submit]");
+  await p2.click("form:has(#email) button[type=submit]");
   await p2.waitForURL("**/onboarding");
   await p2.getByRole("button", { name: "Open my LifeOS" }).click();
   await p2.waitForURL("**/home");

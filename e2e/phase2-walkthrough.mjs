@@ -60,7 +60,7 @@ try {
   await page.fill("#display_name", "Kiran Mehta");
   await page.fill("#email", email);
   await page.fill("#password", password);
-  await page.click("button[type=submit]");
+  await page.click("form:has(#email) button[type=submit]");
   await page.waitForURL("**/onboarding", { timeout: 15000 });
   await page.getByRole("button", { name: "Open my LifeOS" }).click();
   await page.waitForURL("**/home", { timeout: 15000 });
@@ -366,7 +366,7 @@ try {
   await page.waitForURL("**/sign-in", { timeout: 10000 });
   await page.fill("#email:visible", email);
   await page.fill("#password:visible", password);
-  await page.click("button[type=submit]:visible");
+  await page.click("form:has(#email:visible) button[type=submit]");
   await page.waitForURL("**/home", { timeout: 15000 });
   check("new password signs in", true);
   let currentPassword = password;
@@ -417,7 +417,7 @@ try {
   await p2.fill("#display_name", "Other");
   await p2.fill("#email", `other.${stamp}@example.com`);
   await p2.fill("#password", "correct-horse-42");
-  await p2.click("button[type=submit]");
+  await p2.click("form:has(#email) button[type=submit]");
   await p2.waitForURL("**/onboarding");
   await p2.getByRole("button", { name: "Open my LifeOS" }).click();
   await p2.waitForURL("**/home");
@@ -441,7 +441,7 @@ try {
   await mp.goto(`${BASE}/sign-in`);
   await mp.fill("#email:visible", email);
   await mp.fill("#password:visible", currentPassword);
-  await mp.click("button[type=submit]:visible");
+  await mp.click("form:has(#email:visible) button[type=submit]");
   await mp.waitForURL("**/home", { timeout: 15000 });
   for (const path of ["/plan", "/projects", "/goals", "/habits", "/calendar?view=week", "/review"]) {
     await mp.goto(`${BASE}${path}`);

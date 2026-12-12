@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeTimeZone } from "@/lib/time/zone";
 import type { Tables } from "@/lib/supabase/database.types";
+import { nameFromMetadata } from "./oauth";
 
 export type Viewer = {
   id: string;
   email: string | null;
   profile: Tables<"profiles">;
   timeZone: string;
+  /** Name from the sign-in provider (e.g. Google), only for prefilling forms. */
+  providerName: string | null;
 };
 
 /**
@@ -40,6 +43,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     email: typeof claims.email === "string" ? claims.email : null,
     profile,
     timeZone: safeTimeZone(profile.timezone),
+    providerName: nameFromMetadata(claims.user_metadata),
   };
 });
 

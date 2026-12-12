@@ -114,7 +114,7 @@ Secrets are only read on the server and are never prefixed with `NEXT_PUBLIC_`. 
 
 Three layers, all run before this version was committed:
 
-- **Unit tests** (`npm test`, 98 tests): time zone maths and DST, the focus engine, the daily brief, smart-capture parsing, repeat rules, habit streaks, goal progress, calendar expansion, planning, validation schemas and activity labels.
+- **Unit tests** (`npm test`, 104 tests): time zone maths and DST, the focus engine, the daily brief, smart-capture parsing, safe redirects and Google sign-in helpers, repeat rules, habit streaks, goal progress, calendar expansion, planning, validation schemas and activity labels.
 - **Database tests** (`npm run db:test`, 61 pgTAP assertions): RLS is on for every table, anonymous users read nothing, one user cannot read, change, delete or reference another user's rows (including plans, reviews and check-ins), credentials are unreadable to users, the activity log is append-only, recurring tasks roll forward, and reminders and nudges are delivered once.
 - **Browser walkthroughs**, run against a production build backed by a local Supabase with email auto-confirm on. They sign up throwaway accounts, so never point them at the live project.
   - `e2e/phase1-walkthrough.mjs` (49 checks): sign up, onboarding, capture with validation, home widgets, focus sessions, completing and deleting with confirmation, calendar, search, command palette, settings, export, mobile layout, sign out, and a second account that sees none of the first account's data.
