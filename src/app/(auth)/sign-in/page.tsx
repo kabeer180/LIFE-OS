@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SignInForm } from "@/components/auth/auth-forms";
 import { SetupNotice } from "@/components/auth/setup-notice";
+import { AuthDivider, GoogleSignInFallback } from "@/components/auth/google-sign-in";
+import { GoogleSignInSection } from "@/components/auth/google-sign-in-section";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,7 +16,15 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
         <p className="text-sm text-ink-3">Sign in to your LifeOS.</p>
       </div>
       <SetupNotice />
-      <Suspense fallback={<SignInForm />}>
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <GoogleSignInFallback />
+            <AuthDivider />
+            <SignInForm />
+          </div>
+        }
+      >
         <SignInWithParams searchParams={searchParams} />
       </Suspense>
       <p className="text-sm text-ink-3">
@@ -43,7 +53,18 @@ async function SignInWithParams({ searchParams }: { searchParams: PageProps<"/si
           Your session pointed to an account that no longer exists, so you have been signed out.
         </p>
       )}
-      <SignInForm next={next} />
+      {error === "google" && (
+        <p role="alert" className="mb-4 text-sm text-signal">
+          Google sign-in didn’t finish. Try again, or sign in with your email.
+        </p>
+      )}
+      <div className="space-y-6">
+        <Suspense fallback={<GoogleSignInFallback />}>
+          <GoogleSignInSection next={next} />
+        </Suspense>
+        <AuthDivider />
+        <SignInForm next={next} />
+      </div>
     </>
   );
 }
